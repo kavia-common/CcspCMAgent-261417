@@ -39,6 +39,7 @@ UtilMock *g_utilMock = NULL;
 PtdHandlerMock *g_PtdHandlerMock = NULL;
 FileIOMock *g_fileIOMock = NULL;
 utopiaMock *g_utopiaMock = NULL;
+LibnetMock *g_libnetMock = NULL;
 
 ANSC_HANDLE g_MessageBusHandle_Irep = NULL;
 char  g_SubSysPrefix_Irep[32] = {0};

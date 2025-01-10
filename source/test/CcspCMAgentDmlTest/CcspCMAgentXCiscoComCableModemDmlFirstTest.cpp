@@ -39,6 +39,7 @@ protected:
         g_utilMock = new UtilMock();
         g_PtdHandlerMock = new PtdHandlerMock();
         g_fileIOMock = new FileIOMock();
+	g_libnetMock = new LibnetMock();
     }
 
     void TearDown() override {
@@ -59,6 +60,7 @@ protected:
         delete g_utilMock;
         delete g_PtdHandlerMock;
         delete g_fileIOMock;
+	delete g_libnetMock;
         g_securewrapperMock = nullptr;
         g_msgpackMock = nullptr;
         g_usertimeMock = nullptr;
@@ -76,6 +78,7 @@ protected:
         g_utilMock = nullptr;
         g_PtdHandlerMock = nullptr;
         g_fileIOMock = nullptr;
+	g_libnetMock = nullptr;
     }
 };
 
@@ -6169,13 +6172,71 @@ TEST_F(CcspCMAgentXCiscoComCableModemDmlFirstTestFixture, X_CISCO_COM_CableModem
         .Times(1)
         .WillOnce(DoAll(SetArgPointee<3>(0), Return(EOK)));
 
+    EXPECT_CALL(*g_libnetMock,addr_delete(testing::_))
+        .Times(testing::AtLeast(1))
+        .WillRepeatedly(Return(CNL_STATUS_SUCCESS));
+    EXPECT_CALL(*g_libnetMock,interface_up(testing::_))
+           .Times(testing::AtLeast(1))
+           .WillRepeatedly(Return(CNL_STATUS_SUCCESS));
+    EXPECT_CALL(*g_libnetMock,interface_add_to_bridge(testing::_, testing::_))
+           .Times(testing::AtLeast(1))
+           .WillRepeatedly(Return(CNL_STATUS_SUCCESS));
     EXPECT_CALL(*g_securewrapperMock, v_secure_system(_, _))
-        .Times(12)
-        .WillRepeatedly(Return(0));
+            .Times(testing::AtLeast(1))
+            .WillRepeatedly(Return(0));
 
     EXPECT_EQ(CosaDmlCMWanUpdateCustomConfig(pMyObject, bValue), ANSC_STATUS_SUCCESS);
 
     EXPECT_EQ(X_CISCO_COM_CableModem_SetParamBoolValue(NULL, (char*)ParamName, bValue), TRUE);
+
+    free(g_pCosaBEManager->hCM);
+    g_pCosaBEManager->hCM = NULL;
+    free(g_pCosaBEManager);
+    g_pCosaBEManager = NULL;
+}
+
+//corenetlib
+TEST_F(CcspCMAgentXCiscoComCableModemDmlFirstTestFixture, X_CISCO_COM_CableModem_SetParamBoolValue_CustomWanConfigUpdate_Enable_CORENETLIB){
+    const char *ParamName = "CustomWanConfigUpdate";
+    BOOL bValue = TRUE;
+
+    g_pCosaBEManager = (PCOSA_BACKEND_MANAGER_OBJECT)malloc(sizeof(COSA_BACKEND_MANAGER_OBJECT));
+    ASSERT_NE(g_pCosaBEManager, nullptr);
+
+    g_pCosaBEManager->hCM = (PCOSA_DATAMODEL_CABLEMODEM)malloc(sizeof(COSA_DATAMODEL_CABLEMODEM));
+    ASSERT_NE(g_pCosaBEManager->hCM, nullptr);
+
+    PCOSA_DATAMODEL_CABLEMODEM pMyObject = (PCOSA_DATAMODEL_CABLEMODEM)g_pCosaBEManager->hCM;
+
+    PCOSA_DML_CM_LOG pCfg = &pMyObject->CmLog;
+
+    PCOSA_DML_CM_WANCFG pWanCfg = &pMyObject->CmWanCfg;
+
+    pWanCfg->CustomWanConfigUpdate = bValue;
+
+    EXPECT_CALL(*g_libnetMock,addr_delete(testing::_))
+     .Times(testing::AtLeast(1))
+     .WillOnce(Return(CNL_STATUS_SUCCESS))
+     .WillOnce(Return(CNL_STATUS_SUCCESS))
+     .WillOnce(Return(CNL_STATUS_FAILURE))
+     .WillOnce(Return(CNL_STATUS_FAILURE));
+
+    EXPECT_CALL(*g_libnetMock,interface_up(testing::_))
+       .Times(testing::AtLeast(1))
+       .WillOnce(Return(CNL_STATUS_SUCCESS))
+       .WillOnce(Return(CNL_STATUS_FAILURE));
+
+    EXPECT_CALL(*g_libnetMock,interface_add_to_bridge(testing::_, testing::_))
+       .Times(testing::AtLeast(1))
+       .WillOnce(Return(CNL_STATUS_SUCCESS))
+       .WillOnce(Return(CNL_STATUS_FAILURE));
+
+    EXPECT_CALL(*g_securewrapperMock, v_secure_system(_, _))
+        .Times(testing::AtLeast(1))
+        .WillRepeatedly(Return(0));
+
+    EXPECT_EQ(CosaDmlCMWanUpdateCustomConfig(pMyObject, bValue), ANSC_STATUS_SUCCESS);
+    EXPECT_EQ(CosaDmlCMWanUpdateCustomConfig(pMyObject, bValue), ANSC_STATUS_SUCCESS);
 
     free(g_pCosaBEManager->hCM);
     g_pCosaBEManager->hCM = NULL;
@@ -6226,13 +6287,46 @@ TEST_F(CcspCMAgentXCiscoComCableModemDmlFirstTestFixture, X_CISCO_COM_CableModem
         .Times(1)
         .WillOnce(DoAll(SetArgPointee<3>(0), Return(EOK)));
 
-    EXPECT_CALL(*g_securewrapperMock, v_secure_system(_, _))
-        .Times(2)
-        .WillRepeatedly(Return(0));
+
+    EXPECT_CALL(*g_libnetMock,interface_remove_from_bridge(testing::_))
+        .Times(testing::AtLeast(1))
+        .WillRepeatedly(Return(CNL_STATUS_SUCCESS));
+
 
     EXPECT_EQ(CosaDmlCMWanUpdateCustomConfig(pMyObject, bValue), ANSC_STATUS_SUCCESS);
 
     EXPECT_EQ(X_CISCO_COM_CableModem_SetParamBoolValue(NULL, (char*)ParamName, bValue), TRUE);
+
+    free(g_pCosaBEManager->hCM);
+    g_pCosaBEManager->hCM = NULL;
+    free(g_pCosaBEManager);
+    g_pCosaBEManager = NULL;
+}
+//corenetlib
+TEST_F(CcspCMAgentXCiscoComCableModemDmlFirstTestFixture, X_CISCO_COM_CableModem_SetParamBoolValue_CustomWanConfigUpdate_Disable_CORENETLIB){
+    const char *ParamName = "CustomWanConfigUpdate";
+    BOOL bValue = FALSE;
+
+    g_pCosaBEManager = (PCOSA_BACKEND_MANAGER_OBJECT)malloc(sizeof(COSA_BACKEND_MANAGER_OBJECT));
+    ASSERT_NE(g_pCosaBEManager, nullptr);
+
+    g_pCosaBEManager->hCM = (PCOSA_DATAMODEL_CABLEMODEM)malloc(sizeof(COSA_DATAMODEL_CABLEMODEM));
+    ASSERT_NE(g_pCosaBEManager->hCM, nullptr);
+
+    PCOSA_DATAMODEL_CABLEMODEM pMyObject = (PCOSA_DATAMODEL_CABLEMODEM)g_pCosaBEManager->hCM;
+
+    PCOSA_DML_CM_LOG pCfg = &pMyObject->CmLog;
+
+    PCOSA_DML_CM_WANCFG pWanCfg = &pMyObject->CmWanCfg;
+
+    pWanCfg->ConfigureWan = bValue;
+    EXPECT_CALL(*g_libnetMock,interface_remove_from_bridge(testing::_))
+        .Times(testing::AtLeast(1))
+        .WillOnce(Return(CNL_STATUS_SUCCESS))
+        .WillOnce(Return(CNL_STATUS_FAILURE));
+
+    EXPECT_EQ(CosaDmlCMWanUpdateCustomConfig(pMyObject, bValue), ANSC_STATUS_SUCCESS);
+    EXPECT_EQ(CosaDmlCMWanUpdateCustomConfig(pMyObject, bValue), ANSC_STATUS_SUCCESS);
 
     free(g_pCosaBEManager->hCM);
     g_pCosaBEManager->hCM = NULL;
@@ -6523,8 +6617,6 @@ X_CISCO_COM_CableModem_Commit
 
 
 */
-
-// write the GTEST test case for the X_CISCO_COM_CableModem_Commit
 
 TEST_F(CcspCMAgentXCiscoComCableModemDmlFirstTestFixture, X_CISCO_COM_CableModem_Commit_CleanDocsisLog)
 {

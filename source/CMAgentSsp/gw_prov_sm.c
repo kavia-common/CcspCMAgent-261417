@@ -86,6 +86,11 @@
 #endif
 
 #include <mqueue.h>
+//core net lib
+#include <stdint.h>
+#ifdef CORE_NET_LIB
+#include <libnet.h>
+#endif
 
 #include <telemetry_busmessage_sender.h>
 #include "safec_lib_common.h"
@@ -2509,8 +2514,18 @@ static int GWP_act_DocsisLinkUp_callback()
             free(buff);
         return -1;
     }
-    snprintf(command,sizeof(command),"ifconfig %s | grep \"inet addr\" | cut -d':' -f2 | awk '{print$1}'", wanPhyName);
+#ifdef CORE_NET_LIB
+    char* ip_address = interface_get_ip(wanPhyName);
+    if (ip_address != NULL) {
+        CcspTraceInfo(("IP address for interface %s: %s\n", wanPhyName, ip_address));
+    } 
+    else {
+        CcspTraceInfo(("Failed to get IP address for interface %s\n", wanPhyName));
+    }
 
+#else
+    snprintf(command,sizeof(command),"ifconfig %s | grep \"inet addr\" | cut -d':' -f2 | awk '{print$1}'", wanPhyName);
+#endif
     eRouterMode = GWP_SysCfgGetInt("last_erouter_mode");
     if (eRouterMode != DOCESAFE_ENABLE_DISABLE_extIf /*&& bridge_mode == 0*/) // mipieper - pseduo bridge support
     {
@@ -3308,6 +3323,9 @@ static void GWP_act_ProvEntry_callback (void)
     char out_value[20];
     int outbufsz = sizeof(out_value);
     errno_t rc = -1;
+#ifdef CORE_NET_LIB
+    libnet_status status;
+#endif
     char previousLinkStatus[10] = "down";
     if (!syscfg_get(NULL, "wan_physical_ifname", out_value, outbufsz))
     {
@@ -3323,14 +3341,33 @@ static void GWP_act_ProvEntry_callback (void)
     {
        return;
     }
+#ifdef CORE_NET_LIB
+    status = interface_down("eth0");
+    if (status == CNL_STATUS_SUCCESS) {
+       CcspTraceInfo(("Successfully brought down interface eth0\n"));
+    }
+    else {
+       CcspTraceInfo(("Failed to bring down interface eth0\n"));
+    }
 
+#else
     v_secure_system("ifconfig eth0 down");
-
+#endif
     printf("****************value of command = ip link set eth0 name %s**********************\n", wanPhyName);
     v_secure_system("ip link set eth0 name %s", wanPhyName);
 
     printf("************************value of command = ifconfig %s up ***********************\n", wanPhyName);
+#ifdef CORE_NET_LIB
+    status = interface_up(wanPhyName);
+    if (status != CNL_STATUS_SUCCESS) {
+      CcspTraceInfo(("Failed to bring up the interface %s\n", wanPhyName));
+    }
+    else {
+      CcspTraceInfo(("Interface %s is UP\n", wanPhyName));
+    }
+#else
     v_secure_system("ifconfig %s up", wanPhyName);
+#endif
 #endif
 #if defined(_PLATFORM_RASPBERRYPI_)
 if( uid == 0 )

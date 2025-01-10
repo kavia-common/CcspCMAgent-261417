@@ -48,3 +48,6 @@ CcspCMAgentSsp_LDADD = $(CcspCMAgentSsp_DEPENDENCIES)
 if PLATFORM_PUMA7_ENABLED
 CcspCMAgentSsp_LDFLAGS += -lgwapiproxy -lgwgimproxy -ltlv
 endif
+if CORE_NET_LIB_FEATURE_SUPPORT
+CcspCMAgentSsp_LDFLAGS += -lnet
+endif

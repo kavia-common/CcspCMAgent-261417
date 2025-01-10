@@ -44,7 +44,8 @@ CcspCMAgentDmlTest_gtest_bin_CPPFLAGS += \
     -DENABLE_LLD_SUPPORT \
     -DWAN_FAILOVER_SUPPORTED \
     -DFEATURE_RDKB_WAN_MANAGER \
-    -D_CM_HIGHSPLIT_SUPPORTED_
+    -D_CM_HIGHSPLIT_SUPPORTED_ \
+    -DCORE_NET_LIB
 
 CcspCMAgentDmlTest_gtest_bin_SOURCES = \
     CcspCMAgentMock.cpp \
@@ -90,7 +91,8 @@ CcspCMAgentDmlTest_gtest_bin_LDADD = \
     $(HOME)/usr/local/lib/libmock_sysevent.la \
     $(HOME)/usr/local/lib/libmock_ccsp_common.la \
     $(HOME)/usr/local/lib/libmock_util.la \
-    $(HOME)/usr/local/lib/libmock_utopia.la
+    $(HOME)/usr/local/lib/libmock_utopia.la \
+    $(HOME)/usr/local/lib/libmock_libnet.la
     
 AM_CFLAGS += -fprofile-arcs -ftest-coverage
 AM_CXXFLAGS += -fprofile-arcs -ftest-coverage

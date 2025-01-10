@@ -78,6 +78,12 @@
 #include <sys/stat.h>
 #include "secure_wrapper.h"
 
+//core net lib
+#include <stdint.h>
+#ifdef CORE_NET_LIB
+#include <libnet.h>
+#endif
+
 #define  PVALUE_MAX 1023 
 #if defined (FEATURE_RDKB_WAN_MANAGER)
 #if defined(WAN_MANAGER_UNIFICATION_ENABLED)
@@ -360,13 +366,52 @@ CosaDmlCMWanUpdateCustomConfig
 
     if (bValue == TRUE)
     {
+#ifdef CORE_NET_LIB
+	libnet_status status;
+        status = addr_delete_va_arg("dev %s", DOCSIS_INF_NAME);
+        if (status != CNL_STATUS_SUCCESS) {
+	   CcspTraceError(("Failed to flush IP addresses from interface %s\n", DOCSIS_INF_NAME));
+        }
+	else {
+           CcspTraceInfo(("Successfully flushed IP addresses from interface %s\n", DOCSIS_INF_NAME));
+        }
+	
+        status = addr_delete_va_arg("dev %s inet6", DOCSIS_INF_NAME); 
+        if (status != CNL_STATUS_SUCCESS) {
+           CcspTraceError(("Failed to flush IPv6 addresses from interface %s\n", DOCSIS_INF_NAME));
+        }
+       	else {
+           CcspTraceInfo(("Successfully flushed IPv6 addresses from interface %s\n", DOCSIS_INF_NAME));
+        }
+
+
+#else
         v_secure_system("ip addr flush dev "DOCSIS_INF_NAME);
         v_secure_system("ip -6 addr flush dev "DOCSIS_INF_NAME);
+#endif
         v_secure_system("sysctl -w net.ipv6.conf."DOCSIS_INF_NAME".accept_ra=0");
         v_secure_system("sysctl -w net.ipv6.conf."DOCSIS_INF_NAME".disable_ipv6=1");
+#ifdef CORE_NET_LIB
+	status = interface_up(DOCSIS_INF_NAME); 
+        if (status != CNL_STATUS_SUCCESS) {
+           CcspTraceError(("Failed to bring interface %s up\n", DOCSIS_INF_NAME));
+        }  
+        else {
+           CcspTraceInfo(("Successfully brought interface %s up\n", DOCSIS_INF_NAME));
+        }
+
+	status = interface_add_to_bridge(WAN_PHY_NAME, DOCSIS_INF_NAME);
+        if (status != CNL_STATUS_SUCCESS) {
+           CcspTraceError(("Failed to add interface %s to bridge %s\n", DOCSIS_INF_NAME, WAN_PHY_NAME));
+        }
+        else {
+           CcspTraceInfo(("Successfully added interface %s to bridge %s\n", DOCSIS_INF_NAME, WAN_PHY_NAME));
+        }
+#else
         v_secure_system("ip link set "DOCSIS_INF_NAME " up");
         v_secure_system("brctl addif "WAN_PHY_NAME " "DOCSIS_INF_NAME);
-    }
+#endif
+        }
     else
     {
         // Dont remove cm interface from wan bridge if device is in bridge mode.
@@ -380,7 +425,18 @@ CosaDmlCMWanUpdateCustomConfig
         if (bridge_mode == 0)
 #endif
         {
+#ifdef CORE_NET_LIB
+	     libnet_status status;
+	     status = interface_remove_from_bridge(DOCSIS_INF_NAME);
+             if (status != CNL_STATUS_SUCCESS) {
+                CcspTraceError(("Failed to remove interface %s from bridge %s\n", DOCSIS_INF_NAME, WAN_PHY_NAME));
+             }
+	     else {
+                CcspTraceInfo(("Successfully removed interface %s from bridge %s\n", DOCSIS_INF_NAME, WAN_PHY_NAME));
+             }
+#else
              v_secure_system("brctl delif " WAN_PHY_NAME " "DOCSIS_INF_NAME);
+#endif
         }
     }
     UNREFERENCED_PARAMETER(arg);

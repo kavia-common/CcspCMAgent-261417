@@ -49,6 +49,7 @@
 #include <mocks/mock_pthread.h>
 #include <mocks/mock_file_io.h>
 #include <mocks/mock_utopia.h>
+#include <mocks/mock_libnet.h>
 
 extern SyscfgMock *g_syscfgMock;
 extern SecureWrapperMock *g_securewrapperMock;
@@ -70,6 +71,7 @@ extern UtilMock *g_utilMock;
 extern PtdHandlerMock *g_PtdHandlerMock;
 extern FileIOMock *g_fileIOMock;
 extern utopiaMock *g_utopiaMock;
+extern LibnetMock *g_libnetMock;
 
 using namespace std;
 using std::experimental::filesystem::exists;
