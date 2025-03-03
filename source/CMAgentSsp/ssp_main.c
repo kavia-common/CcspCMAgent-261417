@@ -812,14 +812,6 @@ static bool drop_root()
     appcaps.caps = NULL;
     appcaps.user_name = NULL;
     bool ret = false;
-    bool blocklist_ret = false;
-    blocklist_ret = isBlocklisted();
-    if(blocklist_ret)
-    {
-      CcspTraceInfo(("NonRoot feature is disabled\n"));
-    }
-    else
-    {
     CcspTraceInfo(("NonRoot feature is enabled, dropping root privileges for CcspCMAgentSsp Process\n"));
     if(init_capability() != NULL) {
        if(drop_root_caps(&appcaps) != -1) {
@@ -828,7 +820,6 @@ static bool drop_root()
              ret = true;
           }
        }
-    }
     }
     return ret;
 }
